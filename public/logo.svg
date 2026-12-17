@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 40" width="160" height="40">
+  <!-- Placeholder logo: replace public/logo.svg with the real one. -->
+  <rect x="2" y="6" width="20" height="28" rx="3" fill="none" stroke="#d4a04c" stroke-width="2.5" transform="rotate(-10 12 20)"/>
+  <rect x="12" y="6" width="20" height="28" rx="3" fill="#1f2229" stroke="#d4a04c" stroke-width="2.5" transform="rotate(8 22 20)"/>
+  <text x="42" y="27" font-family="system-ui, sans-serif" font-size="19" font-weight="700" fill="#d4a04c">Decksmith</text>
+</svg>

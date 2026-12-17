@@ -62,7 +62,7 @@ export default function CardAutocomplete({ onSelect, placeholder = 'Search for a
       setActive((i) => Math.max(i - 1, -1))
     } else if (e.key === 'Enter') {
       e.preventDefault()
-      choose(active >= 0 ? suggestions[active] : query)
+      choose(active >= 0 ? suggestions[active] : open && suggestions[0] ? suggestions[0] : query)
     } else if (e.key === 'Escape') {
       setOpen(false)
     }

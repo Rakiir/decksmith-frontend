@@ -1,27 +1,24 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
-import DeckList from './pages/DeckList'
-import DeckEditor from './pages/DeckEditor'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import TopBar from './components/TopBar'
+import DeckGallery from './pages/DeckGallery'
+import DeckView from './pages/DeckView'
+import CreateDeck from './pages/CreateDeck'
 import CardSearch from './pages/CardSearch'
+import Settings from './pages/Settings'
 
 export default function App() {
   return (
     <div className="app">
-      <header className="topbar">
-        <NavLink to="/" className="brand">
-          Decksmith
-        </NavLink>
-        <nav>
-          <NavLink to="/" end>
-            Decks
-          </NavLink>
-          <NavLink to="/search">Card search</NavLink>
-        </nav>
-      </header>
+      <TopBar />
       <main>
         <Routes>
-          <Route path="/" element={<DeckList />} />
-          <Route path="/decks/:id" element={<DeckEditor />} />
+          <Route path="/" element={<Navigate to="/decks/commander" replace />} />
+          <Route path="/decks/commander" element={<DeckGallery key="commander" format="commander" />} />
+          <Route path="/decks/pauper" element={<DeckGallery key="pauper" format="pauper" />} />
+          <Route path="/decks/:id" element={<DeckView />} />
+          <Route path="/create" element={<CreateDeck />} />
           <Route path="/search" element={<CardSearch />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>
