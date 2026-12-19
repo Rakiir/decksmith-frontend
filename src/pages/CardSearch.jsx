@@ -1,74 +1,89 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { getCardByName } from '../api/scryfall'
-import { listDecks, updateDeck } from '../api/decks'
+import { Link, useSearchParams } from 'react-router-dom'
+import { getCardByName } from '../api/cards'
+import { getDeck, listDecks, setDeckCards, boardsFor } from '../api/decks'
 import { addCard } from '../lib/deck'
-import CardAutocomplete from '../components/CardAutocomplete'
 import CardDetail from '../components/CardDetail'
 
+// Shows the card picked in the top bar search (/search?name=...).
 export default function CardSearch() {
+  const [params] = useSearchParams()
+  const name = params.get('name')
   const [card, setCard] = useState(null)
   const [error, setError] = useState(null)
-  const [loading, setLoading] = useState(false)
   const [decks, setDecks] = useState([])
   const [deckId, setDeckId] = useState('')
+  const [board, setBoard] = useState('main')
   const [notice, setNotice] = useState(null)
-  const navigate = useNavigate()
 
   useEffect(() => {
-    listDecks().then((d) => {
-      setDecks(d)
-      if (d[0]) setDeckId(String(d[0].id))
-    })
+    listDecks()
+      .then((d) => {
+        setDecks(d)
+        if (d[0]) setDeckId(String(d[0].id))
+      })
+      .catch(() => setDecks([]))
   }, [])
 
-  const lookup = async (name) => {
-    setLoading(true)
+  useEffect(() => {
+    if (!name) return
     setError(null)
     setNotice(null)
+    setCard(null)
+    getCardByName(name, { fuzzy: true })
+      .then(setCard)
+      .catch((err) => setError(err.status === 404 ? `No card found for "${name}".` : err.message))
+  }, [name])
+
+  const deck = decks.find((d) => String(d.id) === deckId)
+  const boards = deck ? boardsFor(deck.format) : []
+
+  const addToDeck = async () => {
+    if (!deck || !card) return
+    setError(null)
     try {
-      setCard(await getCardByName(name, { fuzzy: true }))
+      const full = await getDeck(deck.id)
+      await setDeckCards(deck.id, addCard(full.cards, card, board))
+      setNotice(`Added ${card.name} to ${deck.title}.`)
     } catch (err) {
-      setCard(null)
-      setError(err.status === 404 ? `No card found for "${name}".` : err.message)
-    } finally {
-      setLoading(false)
+      setError(err.message)
     }
   }
 
-  const addToDeck = async () => {
-    const deck = decks.find((d) => String(d.id) === deckId)
-    if (!deck || !card) return
-    const updated = await updateDeck(deck.id, { cards: addCard(deck.cards, card) })
-    setDecks((ds) => ds.map((d) => (d.id === updated.id ? updated : d)))
-    setNotice(`Added ${card.name} to ${deck.title}.`)
-  }
+  if (!name) return <p className="muted">Search for a card using the search bar above.</p>
 
   return (
     <section>
-      <h1>Card search</h1>
-      <CardAutocomplete onSelect={lookup} autoFocus />
-      {loading && <p className="muted">Loading…</p>}
+      {!card && !error && <p className="muted">Loading…</p>}
       {error && <p className="error">{error}</p>}
       <CardDetail card={card}>
         {decks.length > 0 ? (
           <div className="add-to-deck">
-            <select value={deckId} onChange={(e) => setDeckId(e.target.value)} aria-label="Deck">
+            <select value={deckId} onChange={(e) => { setDeckId(e.target.value); setBoard('main') }} aria-label="Deck">
               {decks.map((d) => (
                 <option key={d.id} value={d.id}>
-                  {d.title}
+                  {d.title} ({d.format})
+                </option>
+              ))}
+            </select>
+            <select value={board} onChange={(e) => setBoard(e.target.value)} aria-label="Board">
+              {boards.map((b) => (
+                <option key={b} value={b}>
+                  {b[0].toUpperCase() + b.slice(1)}
                 </option>
               ))}
             </select>
             <button onClick={addToDeck}>Add to deck</button>
             {notice && (
               <p className="small">
-                {notice} <a href={`/decks/${deckId}`} onClick={(e) => { e.preventDefault(); navigate(`/decks/${deckId}`) }}>Open deck</a>
+                {notice} <Link to={`/decks/${deckId}`}>Open deck</Link>
               </p>
             )}
           </div>
         ) : (
-          <p className="small muted">Create a deck to add cards to it.</p>
+          <p className="small muted">
+            <Link to="/create">Create a deck</Link> to add cards to it.
+          </p>
         )}
       </CardDetail>
     </section>

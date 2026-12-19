@@ -1,4 +1,4 @@
-import { cardImage } from '../api/scryfall'
+import { cardImage } from '../api/cards'
 
 function Faces({ card }) {
   const faces = card.card_faces && !card.oracle_text ? card.card_faces : [card]

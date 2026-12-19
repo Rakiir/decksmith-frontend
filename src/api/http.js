@@ -19,13 +19,13 @@ export async function getJson(url, { signal, method = 'GET', body } = {}) {
       credentials: 'include',
       headers: {
         Accept: 'application/json',
-        ...(body ? { 'Content-Type': 'application/json' } : {}),
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
       },
-      body: body ? JSON.stringify(body) : undefined,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch (err) {
     if (err.name === 'AbortError') throw err
-    throw new ApiError(`Network error calling ${url}`, 0, err)
+    throw new ApiError(`Could not reach ${new URL(url, location.href).host}. Is it running?`, 0, err)
   }
 
   const text = await res.text()
@@ -39,7 +39,10 @@ export async function getJson(url, { signal, method = 'GET', body } = {}) {
     window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
   }
   if (!res.ok) {
-    const message = (data && data.details) || `Request failed (${res.status})`
+    // Backend errors: {error, details} for cards, {error} for decks. Scryfall: {details}.
+    const message =
+      (data && (data.details || (typeof data.error === 'string' && data.error))) ||
+      `Request failed (${res.status})`
     throw new ApiError(message, res.status, data)
   }
   return data

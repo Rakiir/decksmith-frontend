@@ -1,47 +1,29 @@
-import { NavLink, Route, Routes } from 'react-router-dom'
-import DeckList from './pages/DeckList'
-import DeckEditor from './pages/DeckEditor'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import TopBar from './components/TopBar'
+import DeckGallery from './pages/DeckGallery'
+import DeckView from './pages/DeckView'
+import CreateDeck from './pages/CreateDeck'
 import CardSearch from './pages/CardSearch'
+import Settings from './pages/Settings'
 import Login from './pages/Login'
 import RequireAuth from './auth/RequireAuth'
-import { useAuth } from './auth/AuthContext'
-
-function UserMenu() {
-  const { user, logout } = useAuth()
-  if (!user) return null
-  return (
-    <div className="user-menu small">
-      <span className="muted">{user.name}</span>
-      <button type="button" className="ghost" onClick={logout}>
-        Log out
-      </button>
-    </div>
-  )
-}
 
 const protect = (element) => <RequireAuth>{element}</RequireAuth>
 
 export default function App() {
   return (
     <div className="app">
-      <header className="topbar">
-        <NavLink to="/" className="brand">
-          Decksmith
-        </NavLink>
-        <nav>
-          <NavLink to="/" end>
-            Decks
-          </NavLink>
-          <NavLink to="/search">Card search</NavLink>
-        </nav>
-        <UserMenu />
-      </header>
+      <TopBar />
       <main>
         <Routes>
           <Route path="/login" element={<Login />} />
-          <Route path="/" element={protect(<DeckList />)} />
-          <Route path="/decks/:id" element={protect(<DeckEditor />)} />
+          <Route path="/" element={<Navigate to="/decks/commander" replace />} />
+          <Route path="/decks/commander" element={protect(<DeckGallery key="commander" format="commander" />)} />
+          <Route path="/decks/pauper" element={protect(<DeckGallery key="pauper" format="pauper" />)} />
+          <Route path="/decks/:id" element={protect(<DeckView />)} />
+          <Route path="/create" element={protect(<CreateDeck />)} />
           <Route path="/search" element={protect(<CardSearch />)} />
+          <Route path="/settings" element={protect(<Settings />)} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>
