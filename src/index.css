@@ -308,3 +308,7 @@ button:disabled { opacity: 0.55; cursor: default; }
 .context-menu-new input { flex: 1; min-width: 0; padding: 0.3rem 0.45rem; }
 .context-menu-new button { padding: 0.3rem 0.6rem; }
 .context-menu-new button:disabled { opacity: 0.5; cursor: default; }
+.tag-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.tag-bar p { margin: 0; }
+.tag-bar button { padding: 0.25rem 0.7rem; font-size: 0.85rem; }
+.tag-bar button:disabled { opacity: 0.6; cursor: default; }

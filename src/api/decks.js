@@ -3,6 +3,7 @@
 // Both stores share one async interface. A deck card is {scryfall_id, quantity, board, tags},
 // where tags is a list of tag names. Tags belong to one deck: deck.tags is
 // [{id, name, card_count}], and a tag applies to a card in every board it is in.
+import { suggestTags } from './autotag'
 import { apiUrl } from './backend'
 import { DECK_STORAGE } from './config'
 import { getJson } from './http'
@@ -48,6 +49,12 @@ const apiStore = {
   async deleteTag(id, tagId) {
     await getJson(apiUrl(`/decks/${id}/tags/${tagId}`), { method: 'DELETE' })
     return apiStore.getDeck(id)
+  },
+  async autotagDeck(id, scryfallIds) {
+    return getJson(apiUrl(`/decks/${id}/autotag`), {
+      method: 'POST',
+      body: scryfallIds ? { scryfall_ids: scryfallIds } : {},
+    })
   },
 }
 
@@ -168,6 +175,37 @@ const localStore = {
       return pruneCardTags({ ...d, card_tags: cardTags })
     })
   },
+  async autotagDeck(id, scryfallIds) {
+    const before = load()[find(load(), id)]
+    const inDeck = [...new Set(before.cards.map((c) => c.scryfall_id))]
+    const targets = scryfallIds ? inDeck.filter((sid) => scryfallIds.includes(sid)) : inDeck
+    const suggestions = await suggestTags(targets)
+    const added = {}
+    const deck = editDeck(id, (d) => {
+      const present = new Set(d.cards.map((c) => c.scryfall_id))
+      let tags = d.tags || []
+      const cardTags = { ...(d.card_tags || {}) }
+      for (const [name, sids] of Object.entries(suggestions)) {
+        const hits = sids.filter((sid) => present.has(sid))
+        if (!hits.length) continue
+        let tag = tags.find((t) => sameName(t.name, name))
+        if (!tag) {
+          tag = { id: tags.reduce((max, t) => Math.max(max, t.id), 0) + 1, name }
+          tags = [...tags, tag]
+        }
+        added[tag.name] = 0
+        for (const sid of hits) {
+          const current = cardTags[sid] || []
+          if (!current.includes(tag.id)) {
+            cardTags[sid] = [...current, tag.id]
+            added[tag.name] += 1
+          }
+        }
+      }
+      return { ...d, tags, card_tags: cardTags }
+    })
+    return { deck, added }
+  },
   async deleteTag(id, tagId) {
     return editDeck(id, (d) => {
       const cardTags = Object.fromEntries(
@@ -193,3 +231,9 @@ export const deleteDeck = (id) => store.deleteDeck(id)
 export const tagCard = (id, scryfallId, tag) => store.tagCard(id, scryfallId, tag)
 export const untagCard = (id, scryfallId, tagId) => store.untagCard(id, scryfallId, tagId)
 export const deleteTag = (id, tagId) => store.deleteTag(id, tagId)
+/**
+ * Tag cards from their Scryfall Tagger tags (Ramp, Card draw, Protection, Removal). Pass ids
+ * to tag only those cards, or nothing for the whole deck. Only adds tags.
+ * Returns { deck, added: { [tag name]: cards newly tagged } }.
+ */
+export const autotagDeck = (id, scryfallIds) => store.autotagDeck(id, scryfallIds)
