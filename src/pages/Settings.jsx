@@ -1,5 +1,6 @@
 import { useAuth } from '../auth/AuthContext'
 import { API_BASE_URL, DECK_STORAGE, SCRYFALL_BASE_URL } from '../api/config'
+import StatisticsSettings from '../components/stats/StatisticsSettings'
 
 export default function Settings() {
   const { user, logout } = useAuth()
@@ -27,6 +28,7 @@ export default function Settings() {
         <p>Scryfall: {SCRYFALL_BASE_URL}</p>
         <p>Decks saved: {DECK_STORAGE === 'local' ? 'in this browser' : 'on the backend'}</p>
       </div>
+      <StatisticsSettings />
     </section>
   )
 }
