@@ -9,6 +9,7 @@ React (Vite) deck builder for Magic: The Gathering, backed by
 - **`/decks/commander`, `/decks/pauper`**: your decks in that format, each shown with card art (the commander, or the highest-cost non-land card) and its name.
 - **`/create`**: format, deck name (required), commander search with autocomplete for Commander decks (added to the deck as its commander), and an optional deck list pasted or uploaded as a file. Lists in Moxfield (text or CSV), MTG Arena, or plain text format are read, cards are matched on Scryfall, and any it can't find are listed before the deck is created.
 - **`/decks/<id>`**: first version of the deck page: add cards, commander / main / sideboard / considering boards, quantities, mana curve, format checks, description and primer.
+- **`/decks/<id>?view=statistics`**: Statistics tab with opening-hand simulation, card draw odds, a Karsten-based mana base check, mana curve with target, and type and tag odds. Methodology: [docs/statistics/README.md](docs/statistics/README.md).
 - **`/search?name=`**: card details from the top bar search, with "add to deck".
 - **`/settings`**: placeholder.
 
@@ -51,5 +52,9 @@ src/
   components/       TopBar, CardAutocomplete, CardDetail
   lib/deck.js       deck logic (add/move/quantity, grouping, curve, cover card, validation)
   lib/decklist.js   Moxfield / Arena / text / CSV deck list parsing
+  lib/stats/        deck statistics engine (probability, simulation, mana base)
+  components/stats/ Statistics tab sections
+  data/             reference data (Karsten 2022 source table)
+  workers/          Web Worker for the opening-hand simulation
   pages/            DeckGallery, CreateDeck, DeckView, CardSearch, Settings
 ```
