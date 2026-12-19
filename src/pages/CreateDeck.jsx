@@ -56,7 +56,8 @@ export default function CreateDeck() {
   const save = async (resolved) => {
     const cards = buildDeckCards({ format, resolved, commander: format === 'commander' ? commander : null })
     const deck = await createDeck({ title: title.trim(), format, cards })
-    navigate(`/decks/${deck.id}`)
+    // The deck page tags the new deck's cards from their Scryfall Tagger tags.
+    navigate(`/decks/${deck.id}`, { state: { autotag: true } })
   }
 
   const onSubmit = async (e) => {

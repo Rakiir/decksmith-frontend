@@ -286,3 +286,29 @@ button:disabled { opacity: 0.55; cursor: default; }
   .stat-value { font-size: 1.2rem; }
   .stats-nav { top: 0; position: static; }
 }
+
+/* Card tags and the right-click tag menu */
+.deck-row .row-tags { display: flex; flex-wrap: wrap; gap: 0.25rem; }
+.deck-row .row-tags .tag-chip { font-size: 0.75rem; color: var(--muted); }
+.context-menu {
+  position: fixed; z-index: 50; min-width: 220px; max-width: 300px; padding: 0.35rem;
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.context-menu-title { padding: 0.2rem 0.4rem 0.35rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.context-menu-empty { margin: 0.2rem 0.4rem 0.4rem; }
+.context-menu-list { list-style: none; margin: 0; padding: 0; max-height: 260px; overflow-y: auto; }
+.context-menu-item {
+  display: flex; align-items: center; gap: 0.4rem; width: 100%; text-align: left;
+  background: transparent; border-color: transparent; padding: 0.3rem 0.4rem;
+}
+.context-menu-item:hover, .context-menu-item:focus { background: var(--bg); border-color: transparent; outline: none; }
+.context-menu-item .check { width: 1rem; color: var(--accent); }
+.context-menu-new { display: flex; gap: 0.3rem; margin-top: 0.35rem; padding-top: 0.4rem; border-top: 1px solid var(--border); }
+.context-menu-new input { flex: 1; min-width: 0; padding: 0.3rem 0.45rem; }
+.context-menu-new button { padding: 0.3rem 0.6rem; }
+.context-menu-new button:disabled { opacity: 0.5; cursor: default; }
+.tag-bar { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.tag-bar p { margin: 0; }
+.tag-bar button { padding: 0.25rem 0.7rem; font-size: 0.85rem; }
+.tag-bar button:disabled { opacity: 0.6; cursor: default; }
