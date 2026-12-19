@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { cardImage, getCardByName, getCardsByIds } from '../api/cards'
-import { boardsFor, deleteDeck, getDeck, setDeckCards, updateDeck } from '../api/decks'
+import { autotagDeck, boardsFor, deleteDeck, getDeck, setDeckCards, tagCard, untagCard, updateDeck } from '../api/decks'
 import { addCard, countBoard, entryName, groupByType, manaCurve, moveToBoard, setQuantity, validateDeck } from '../lib/deck'
 import CardAutocomplete from '../components/CardAutocomplete'
+import CardTagMenu from '../components/CardTagMenu'
 import DeckStatistics from '../components/stats/DeckStatistics'
 
 const label = (s) => s[0].toUpperCase() + s.slice(1)
@@ -20,6 +21,10 @@ export default function DeckView() {
   const [loadError, setLoadError] = useState(null)
   const [adding, setAdding] = useState(false)
   const [cardsLoading, setCardsLoading] = useState(true)
+  const [tagMenu, setTagMenu] = useState(null) // { x, y, scryfall_id }
+  const [autotagging, setAutotagging] = useState(false)
+  const [autotagNote, setAutotagNote] = useState(null)
+  const location = useLocation()
   const [searchParams, setSearchParams] = useSearchParams()
   const view = searchParams.get('view') === 'statistics' ? 'statistics' : 'cards'
   const setView = (v) => setSearchParams(v === 'cards' ? {} : { view: v }, { replace: true })
@@ -58,6 +63,39 @@ export default function DeckView() {
     [deck, id],
   )
 
+  /** Tag cards from Scryfall Tagger tags. ids limits it to those cards; quiet skips the summary. */
+  const runAutotag = useCallback(
+    async (ids, { quiet = false } = {}) => {
+      setAutotagging(true)
+      if (!quiet) setAutotagNote(null)
+      try {
+        const { deck: tagged, added } = await autotagDeck(id, ids)
+        setDeck(tagged)
+        if (!quiet) {
+          const parts = Object.entries(added).filter(([, n]) => n > 0)
+          setAutotagNote(
+            parts.length
+              ? `Auto-tagged ${parts.map(([t, n]) => `${n} ${t}`).join(', ')}.`
+              : 'Auto-tag found no new ramp, card draw, protection or removal cards.',
+          )
+        }
+      } catch (err) {
+        setAutotagNote(`Auto-tag failed: ${err.message}`)
+      } finally {
+        setAutotagging(false)
+      }
+    },
+    [id],
+  )
+
+  // A deck just made on the create page is auto-tagged once it loads.
+  const loaded = deck?.id
+  useEffect(() => {
+    if (!loaded || !location.state?.autotag) return
+    navigate(location.pathname + location.search, { replace: true, state: null })
+    runAutotag()
+  }, [loaded, location, navigate, runAutotag])
+
   const saveFields = async (changes) => {
     setError(null)
     try {
@@ -75,12 +113,39 @@ export default function DeckView() {
       setCardsById((m) => ({ ...m, [card.id]: card }))
       await saveCards(addCard(deck.cards, card, board))
       setPreview(card)
+      runAutotag([card.id], { quiet: true })
     } catch (err) {
       setError(err.status === 404 ? `No card found for "${name}".` : err.message)
     } finally {
       setAdding(false)
     }
   }
+
+  const closeTagMenu = useCallback(() => setTagMenu(null), [])
+
+  const openTagMenu = (e, entry) => {
+    e.preventDefault()
+    // A context menu opened from the keyboard has no pointer position, so use the row's.
+    let { clientX: x, clientY: y } = e
+    if (!x && !y) {
+      const rect = e.currentTarget.getBoundingClientRect()
+      x = rect.left + 24
+      y = rect.bottom
+    }
+    setTagMenu({ x, y, scryfall_id: entry.scryfall_id })
+  }
+
+  const changeTags = async (action) => {
+    setError(null)
+    try {
+      setDeck(await action())
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+  const onToggleTag = (sid, tag, checked) =>
+    changeTags(() => (checked ? tagCard(id, sid, { tagId: tag.id }) : untagCard(id, sid, tag.id)))
+  const onCreateTag = (sid, name) => changeTags(() => tagCard(id, sid, { name }))
 
   const onDelete = async () => {
     if (!window.confirm(`Delete "${deck.title}"? This can't be undone.`)) return
@@ -142,6 +207,18 @@ export default function DeckView() {
       ) : (
         <div className="editor-grid">
           <div className="editor-main">
+            <div className="tag-bar">
+              <p className="muted small">Right-click a card to tag it.</p>
+              <button
+                type="button"
+                onClick={() => runAutotag()}
+                disabled={autotagging || deck.cards.length === 0}
+                title="Tag ramp, card draw, protection and removal cards from Scryfall's Tagger tags"
+              >
+                {autotagging ? 'Auto-tagging…' : 'Auto-tag'}
+              </button>
+              {autotagNote && <span className="small muted">{autotagNote}</span>}
+            </div>
             <div className="add-card">
               <CardAutocomplete onSelect={onAdd} clearOnSelect placeholder={`Add a card to ${board}…`} />
               {adding && <span className="muted small">Adding…</span>}
@@ -166,7 +243,12 @@ export default function DeckView() {
                   {list.map((e) => {
                     const name = entryName(e, cardsById)
                     return (
-                      <li key={`${e.scryfall_id}-${e.board}`} className="deck-row" onMouseEnter={() => cardsById[e.scryfall_id] && setPreview(cardsById[e.scryfall_id])}>
+                      <li
+                        key={`${e.scryfall_id}-${e.board}`}
+                        className="deck-row"
+                        onMouseEnter={() => cardsById[e.scryfall_id] && setPreview(cardsById[e.scryfall_id])}
+                        onContextMenu={(ev) => openTagMenu(ev, e)}
+                      >
                         <div className="qty">
                           <button aria-label={`Remove one ${name}`} onClick={() => saveCards(setQuantity(deck.cards, e.scryfall_id, e.board, e.quantity - 1))}>
                             −
@@ -176,7 +258,18 @@ export default function DeckView() {
                             +
                           </button>
                         </div>
-                        <span className="name">{name}</span>
+                        <span className="name" tabIndex={0} title="Right-click to tag">
+                          {name}
+                        </span>
+                        {e.tags?.length > 0 && (
+                          <span className="row-tags" aria-label={`Tags: ${e.tags.join(', ')}`}>
+                            {e.tags.map((t) => (
+                              <span key={t} className="tag-chip">
+                                {t}
+                              </span>
+                            ))}
+                          </span>
+                        )}
                         <span className="mana small">{cardsById[e.scryfall_id]?.mana_cost}</span>
                         <select value={e.board} onChange={(ev) => saveCards(moveToBoard(deck.cards, e.scryfall_id, e.board, ev.target.value))} aria-label={`Move ${name}`}>
                           {boards.map((b) => (
@@ -195,6 +288,19 @@ export default function DeckView() {
               </div>
             ))}
           </div>
+
+          {tagMenu && (
+            <CardTagMenu
+              x={tagMenu.x}
+              y={tagMenu.y}
+              cardName={entryName({ scryfall_id: tagMenu.scryfall_id }, cardsById)}
+              cardTags={deck.cards.find((c) => c.scryfall_id === tagMenu.scryfall_id)?.tags || []}
+              deckTags={deck.tags || []}
+              onToggle={(tag, checked) => onToggleTag(tagMenu.scryfall_id, tag, checked)}
+              onCreate={(name) => onCreateTag(tagMenu.scryfall_id, name)}
+              onClose={closeTagMenu}
+            />
+          )}
 
           <aside className="editor-side">
             {preview && cardImage(preview) && <img className="card-image" src={cardImage(preview)} alt={preview.name} />}
