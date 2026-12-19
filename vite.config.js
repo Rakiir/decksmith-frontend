@@ -10,6 +10,8 @@ export default defineConfig(({ mode }) => {
   return {
     plugins: [react()],
     server: {
+      // Bind mounts from Docker Desktop on macOS/Windows don't deliver file events; poll instead.
+      watch: env.VITE_USE_POLLING === 'true' ? { usePolling: true, interval: 300 } : undefined,
       proxy: {
         '/api': { target: proxyTarget, changeOrigin: true },
       },

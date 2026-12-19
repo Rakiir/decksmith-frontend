@@ -7,12 +7,16 @@ export class ApiError extends Error {
   }
 }
 
+// Fired when the backend says the session is gone, so the app can send the user to /login.
+export const UNAUTHORIZED_EVENT = 'decksmith:unauthorized'
+
 export async function getJson(url, { signal, method = 'GET', body } = {}) {
   let res
   try {
     res = await fetch(url, {
       method,
       signal,
+      credentials: 'include',
       headers: {
         Accept: 'application/json',
         ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
@@ -30,6 +34,9 @@ export async function getJson(url, { signal, method = 'GET', body } = {}) {
     data = text ? JSON.parse(text) : null
   } catch {
     data = text
+  }
+  if (res.status === 401 && !url.includes('/api/auth/')) {
+    window.dispatchEvent(new Event(UNAUTHORIZED_EVENT))
   }
   if (!res.ok) {
     // Backend errors: {error, details} for cards, {error} for decks. Scryfall: {details}.
