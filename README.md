@@ -12,7 +12,17 @@ React (Vite) deck builder for Magic: The Gathering, backed by
 - **`/search?name=`**: card details from the top bar search, with "add to deck".
 - **`/settings`**: placeholder.
 
-## Getting started
+- **Login** with email/password or Google (`/login`). Every other page needs a logged-in user.
+
+## Running with Docker
+
+The whole app (Postgres, backend, this frontend) is built and run from the
+[decksmith-backend](https://github.com/Rakiir/decksmith-backend) repo with `./build.sh` and
+`./run.sh dev|prod`; check the three repos out side by side. This repo's `Dockerfile` has a `dev`
+target (Vite with hot reload) and a `prod` target (nginx serving the build and proxying `/api` to the
+backend, set by `BACKEND_URL`).
+
+## Getting started without Docker
 
 ```bash
 npm install
@@ -30,8 +40,22 @@ Other scripts: `npm run build`, `npm run preview`, `npm test`.
 |---|---|---|
 | `VITE_API_BASE_URL` | *(empty: same origin)* | Base URL of the backend, e.g. `https://localhost` behind Caddy. |
 | `VITE_DEV_PROXY_TARGET` | `http://127.0.0.1:8080` | Where `npm run dev` proxies `/api` when the base URL is empty. |
+<<<<<<< HEAD
+| `VITE_SCRYFALL_BASE_URL` | `https://api.scryfall.com` | Scryfall API used for full card objects. |
+| `VITE_USE_POLLING` | `false` | Poll for file changes in dev (Docker Desktop bind mounts). |
+
+The Google client ID is not a frontend setting: the app reads it from the backend's `/api/auth/config`.
+
+## Login
+
+`src/auth/AuthContext.jsx` loads the current user from `/api/auth/me` and exposes `login`, `register`,
+`loginWithGoogle` and `logout` through `useAuth()`. Wrap a route in `<RequireAuth>` to send logged-out
+users to `/login`; any API call answered with 401 logs the user out. The session is an HttpOnly cookie,
+so the app must reach `/api` on its own origin (Vite proxy in dev, nginx in prod).
+=======
 | `VITE_DECK_STORAGE` | `api` | `api` saves decks through the backend, `local` keeps them in this browser. |
 | `VITE_SCRYFALL_BASE_URL` | `https://api.scryfall.com` | Scryfall API used for batch card lookups. |
+>>>>>>> origin/main
 
 `VITE_*` values are baked in at build time.
 
@@ -47,9 +71,17 @@ Set `VITE_DECK_STORAGE=local` to keep decks in the browser instead, e.g. without
 
 ```
 src/
+<<<<<<< HEAD
+  api/          config, backend + Scryfall clients, deck storage, auth
+  auth/         AuthProvider/useAuth, RequireAuth, Google button
+  components/   CardAutocomplete, CardDetail
+  lib/deck.js   pure deck logic (add/move/quantity, grouping, curve, validation) + tests
+  pages/        DeckList, DeckEditor, CardSearch, Login
+=======
   api/              config, backend client, card lookups, deck storage (API or local)
   components/       TopBar, CardAutocomplete, CardDetail
   lib/deck.js       deck logic (add/move/quantity, grouping, curve, cover card, validation)
   lib/decklist.js   Moxfield / Arena / text / CSV deck list parsing
   pages/            DeckGallery, CreateDeck, DeckView, CardSearch, Settings
+>>>>>>> origin/main
 ```
